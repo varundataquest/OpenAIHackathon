@@ -4,6 +4,7 @@ Provides unified access to server discovery, security analysis, and crawling fun
 """
 
 import asyncio
+import os
 from typing import Dict, List, Optional, AsyncIterator, Any
 from dataclasses import dataclass
 import json
@@ -14,6 +15,7 @@ from .main import _sanitize_name
 from .db.supabase_client import get_supabase_client, SupabaseNotConfigured
 from .crew.pipeline import run_pipeline, CrawlConfig
 from .security.scoring_agent import score_enriched_server
+from .security.gpt_oss_scoring_agent import score_enriched_server as gpt_oss_score_enriched_server
 
 
 @dataclass
@@ -287,20 +289,46 @@ class MCPGuardEngine:
             "tags": []
         }
         
-        # Perform security scoring
+        # Perform security scoring using GPT-OSS
         try:
-            score_result = await score_enriched_server(temp_server)
+            score_result = await gpt_oss_score_enriched_server(temp_server)
             return {
                 "status": "analyzed",
                 "server": temp_server,
                 "security_analysis": score_result,
-                "message": "Server analyzed successfully"
+                "message": "Server analyzed successfully using GPT-OSS"
             }
         except Exception as e:
             return {
                 "status": "partial_analysis",
                 "server": temp_server,
                 "message": f"Basic connectivity confirmed, but security analysis failed: {str(e)}"
+            }
+    
+    async def analyze_with_gpt_oss(self, server_data: Dict) -> Dict:
+        """Analyze server using GPT-OSS model for enhanced local inference"""
+        try:
+            # Use GPT-OSS scoring agent
+            score_result = await gpt_oss_score_enriched_server(server_data)
+            
+            # Add GPT-OSS specific metadata
+            score_result["gpt_oss_analysis"] = {
+                "model_used": os.getenv("GPT_OSS_MODEL", "gpt-oss-20b"),
+                "local_inference": os.getenv("GPT_OSS_USE_LOCAL", "true").lower() in {"true", "1", "yes"},
+                "analysis_timestamp": time.time(),
+                "offline_capable": True
+            }
+            
+            return {
+                "status": "success",
+                "analysis": score_result,
+                "message": "Server analyzed using GPT-OSS local inference"
+            }
+        except Exception as e:
+            return {
+                "status": "error",
+                "message": f"GPT-OSS analysis failed: {str(e)}",
+                "fallback_available": True
             }
     
     async def start_discovery_crawl(

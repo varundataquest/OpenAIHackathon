@@ -2,6 +2,12 @@
 
 **The world's first dual-mode MCP security platform: Web app for humans + MCP server for AI assistants.**
 
+## 🏆 OpenAI Open Model Hackathon Submission
+
+**Category: Best Local Agent** | **Enhanced with GPT-OSS Models**
+
+This project has been enhanced for the OpenAI Open Model Hackathon, featuring **offline-first security analysis** using GPT-OSS models. See [HACKATHON_README.md](HACKATHON_README.md) for hackathon-specific features and setup instructions.
+
 AgentAgentGo: MCPGuard automatically discovers MCP servers from public registries, analyzes their security posture, and provides both a beautiful web interface for human users and a comprehensive MCP server for AI assistants to programmatically discover, analyze, and get security insights about MCP servers.
 
 **🚀 [Deploy to Render](https://render.com)** | **🌐 [Live Demo](https://mcpguardian-ui.onrender.com)** | **🤖 [MCP Server](https://mcpguardian-mcp.onrender.com/mcp)**
@@ -29,9 +35,29 @@ AgentAgentGo: MCPGuard automatically discovers MCP servers from public registrie
 - 🚀 **`start_server_discovery`**: Trigger background server discovery
 - 📊 **Security-First**: Every tool includes security scores and risk analysis
 
+### 🧠 **GPT-OSS Enhanced Features** (Hackathon Addition)
+- 🤖 **`analyze_with_gpt_oss`**: Offline security analysis using GPT-OSS models
+- 📊 **`get_gpt_oss_model_info`**: Get GPT-OSS model configuration and status
+- 🔄 **`batch_analyze_with_gpt_oss`**: Batch analysis with local inference
+- 🔒 **Privacy-First**: Complete offline capability, no data leaves your system
+- ⚡ **Real-Time**: Instant local inference without network latency
+- 💰 **Cost-Effective**: No per-request API charges
+
 Note: When calling the MCP server over HTTP, clients must set `Accept: application/json` and also accept `text/event-stream` for streaming responses.
 
 ## 🚀 Quick Start
+
+### 🧠 **GPT-OSS Setup** (Hackathon Feature)
+```bash
+# Quick GPT-OSS setup
+./scripts/setup_gpt_oss.sh
+
+# Run demonstration
+./scripts/demo_gpt_oss.py
+
+# Edge deployment
+./scripts/edge_deployment.py
+```
 
 ### 🌩️ **Production Deployment** (Recommended)
 

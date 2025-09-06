@@ -8,3 +8,9 @@ supabase>=2.5,<3
 python-dotenv>=1.0,<2
 fastmcp>=0.2.0
 
+# GPT-OSS Model Support
+torch>=2.0.0,<3
+transformers>=4.30.0,<5
+accelerate>=0.20.0,<1
+bitsandbytes>=0.41.0,<1
+

@@ -396,6 +396,124 @@ async def get_discovery_status() -> Dict:
     return status
 
 
+@mcp.tool()
+async def analyze_with_gpt_oss(server_id: str) -> Dict:
+    """
+    Analyze a specific MCP server using GPT-OSS model for enhanced local inference.
+    
+    Args:
+        server_id: The unique ID of the MCP server to analyze
+        
+    Returns:
+        GPT-OSS powered security analysis with local inference capabilities
+    """
+    server = await engine.get_server_details(server_id)
+    
+    if not server:
+        return {
+            "status": "error",
+            "message": f"Server with ID {server_id} not found"
+        }
+    
+    # Use GPT-OSS analysis
+    analysis_result = await engine.analyze_with_gpt_oss(server)
+    
+    if analysis_result["status"] == "success":
+        return {
+            "status": "success",
+            "server_id": server_id,
+            "server_name": server.get("name", "Unknown"),
+            "gpt_oss_analysis": analysis_result["analysis"],
+            "message": "Server analyzed using GPT-OSS local inference"
+        }
+    else:
+        return {
+            "status": "error",
+            "message": analysis_result["message"],
+            "fallback_available": analysis_result.get("fallback_available", False)
+        }
+
+
+@mcp.tool()
+async def get_gpt_oss_model_info() -> Dict:
+    """
+    Get information about the GPT-OSS model configuration and capabilities.
+    
+    Returns:
+        Information about the GPT-OSS model setup and local inference status
+    """
+    import os
+    from app.llm.gpt_oss import get_optional_gpt_oss_client
+    
+    client = get_optional_gpt_oss_client()
+    
+    if not client:
+        return {
+            "status": "not_configured",
+            "message": "GPT-OSS client not available",
+            "model_name": os.getenv("GPT_OSS_MODEL", "gpt-oss-20b"),
+            "use_local": os.getenv("GPT_OSS_USE_LOCAL", "true").lower() in {"true", "1", "yes"},
+            "device": os.getenv("GPT_OSS_DEVICE", "auto")
+        }
+    
+    return {
+        "status": "configured",
+        "model_name": client.model_name,
+        "use_local": client.use_local,
+        "device": client.device,
+        "model_loaded": client._model_loaded if hasattr(client, '_model_loaded') else False,
+        "api_base": client.api_base,
+        "max_length": client.max_length,
+        "temperature": client.temperature,
+        "call_stats": client.get_call_stats(),
+        "message": "GPT-OSS client is configured and ready"
+    }
+
+
+@mcp.tool()
+async def batch_analyze_with_gpt_oss(server_ids: List[str]) -> Dict:
+    """
+    Analyze multiple MCP servers using GPT-OSS model in batch.
+    
+    Args:
+        server_ids: List of server IDs to analyze
+        
+    Returns:
+        Batch analysis results using GPT-OSS local inference
+    """
+    if len(server_ids) > 10:
+        return {
+            "status": "error",
+            "message": "Batch size limited to 10 servers maximum"
+        }
+    
+    results = []
+    for server_id in server_ids:
+        try:
+            analysis = await analyze_with_gpt_oss(server_id)
+            results.append({
+                "server_id": server_id,
+                "analysis": analysis
+            })
+        except Exception as e:
+            results.append({
+                "server_id": server_id,
+                "status": "error",
+                "message": str(e)
+            })
+    
+    successful = sum(1 for r in results if r.get("analysis", {}).get("status") == "success")
+    
+    return {
+        "status": "completed",
+        "total_servers": len(server_ids),
+        "successful_analyses": successful,
+        "failed_analyses": len(server_ids) - successful,
+        "results": results,
+        "message": f"Batch analysis completed: {successful}/{len(server_ids)} successful"
+    }
+
+
 def sync_main():
     """Synchronous main entry point for the MCP server"""
     # Load environment variables
